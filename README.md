@@ -1,23 +1,21 @@
 # All-in-One Downloader
 
-An Android app project for downloading publicly accessible media that the user is authorized to save, powered by yt-dlp.
+Android starter app for direct media-file downloads and Chrome share-to-app link handoff.
 
-## Planned features
-- Paste a supported media URL
-- Preview available media formats and qualities
-- Choose video or audio output when supported by the source
-- Download queue with progress, pause, resume, and cancel
-- Download history and file management
-- Clear error messages and app settings
+## Current implementation
+- Kotlin + Jetpack Compose Android app
+- Accepts a URL pasted into the app or shared from Chrome using Android Sharesheet
+- Downloads direct HTTP(S) media/file URLs with Android DownloadManager
+- Shows a completion notification through Android DownloadManager
+- Automated debug APK build using GitHub Actions
 
-## Technology plan
-- Android app: Kotlin
-- UI: Jetpack Compose
-- Download engine: yt-dlp integration
-- Media processing: FFmpeg where legally and technically supported
+## Current limitations
+- A shared webpage URL is not itself a media file. Site-specific extraction is not implemented yet.
+- yt-dlp is currently only represented by an engine-routing scaffold; its runtime is not integrated.
+- No FFmpeg processing, format selection, or merged-stream support yet.
+
+## Build
+Push to `main` or manually run the **Build Android APK** workflow in the Actions tab. Download the `all-in-one-downloader-debug` artifact from a successful run.
 
 ## Responsible use
-Only download content you own or have permission to download. The app will not bypass DRM, paywalls, login restrictions, or other access controls, and must be used in accordance with source-site terms.
-
-## Status
-Initial repository setup. Android implementation is next.
+Use only for content you own or have permission to download. The app does not bypass DRM, paywalls, login restrictions, or other access controls. Follow the source site's terms.
