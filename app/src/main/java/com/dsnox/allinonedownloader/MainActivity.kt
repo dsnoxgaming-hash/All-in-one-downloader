@@ -20,9 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLException
-import com.yausername.youtubedl_android.YoutubeDLRequest
+import dev.ffmpegkit_maintained.ytdlp.DownloadProgressCallback
+import dev.ffmpegkit_maintained.ytdlp.YtDlp
+import dev.ffmpegkit_maintained.ytdlp.YtDlpException
+import dev.ffmpegkit_maintained.ytdlp.YtDlpRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -37,9 +38,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sharedUrl = readSharedUrl(intent)
         try {
-            YoutubeDL.init(applicationContext)
+            YtDlp.init(applicationContext)
             engineReady = true
-        } catch (e: YoutubeDLException) {
+        } catch (e: YtDlpException) {
             engineError = e.localizedMessage ?: "yt-dlp engine initialization failed"
         }
         setContent {
@@ -81,22 +82,24 @@ class MainActivity : ComponentActivity() {
                 if (!folder.exists() && !folder.mkdirs()) {
                     throw IllegalStateException("Could not create the Downloads folder.")
                 }
-                val request = YoutubeDLRequest(url.trim())
+                val request = YtDlpRequest(url.trim())
                 request.addOption("--no-playlist")
                 request.addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
                 request.addOption("--merge-output-format", "mp4")
-                request.addOption("-o", File(folder, "%(title)s.%(ext)s").absolutePath)
+                request.setOutputTemplate(File(folder, "%(title)s.%(ext)s").absolutePath)
                 val mainHandler = Handler(Looper.getMainLooper())
                 val processId = "download-" + UUID.randomUUID().toString()
-                val callback = { progress: Float, etaInSeconds: Long, line: String ->
+                val callback = DownloadProgressCallback { progress, etaInSeconds, line ->
                     mainHandler.post {
                         report("Downloading… ${progress.toInt()}% • ETA ${etaInSeconds}s\n${line.take(180)}")
                     }
-                    kotlin.Unit
                 }
-                val response = YoutubeDL.execute(request, processId, callback)
+                val response = YtDlp.executeAsync(request, callback).get()
                 mainHandler.post {
-                    report("Download finished. Check Downloads/All-in-One Downloader.\n${response.out.takeLast(500)}")
+                    report(
+                        if (response.isSuccess) "Download finished. Check Downloads/All-in-One Downloader."
+                        else "Download failed. yt-dlp exit code: ${response.exitCode}"
+                    )
                 }
             } catch (e: Exception) {
                 Handler(Looper.getMainLooper()).post {
