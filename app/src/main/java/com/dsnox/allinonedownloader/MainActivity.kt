@@ -87,8 +87,9 @@ class MainActivity : ComponentActivity() {
                 request.addOption("--retries", "5")
                 request.addOption("--fragment-retries", "5")
                 request.addOption("--socket-timeout", "30")
-                request.addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
-                request.addOption("--merge-output-format", "mp4")
+                // Prefer a single-file format so downloads do not require an external FFmpeg binary.
+                // Separate video/audio streams need a bundled FFmpeg build and are intentionally avoided.
+                request.addOption("-f", "best[ext=mp4]/best")
                 request.setOutputTemplate(File(folder, "%(title)s.%(ext)s").absolutePath)
                 val mainHandler = Handler(Looper.getMainLooper())
                 val processId = "download-" + UUID.randomUUID().toString()
