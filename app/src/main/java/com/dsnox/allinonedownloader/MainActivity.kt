@@ -84,6 +84,9 @@ class MainActivity : ComponentActivity() {
                 }
                 val request = YtDlpRequest(url.trim())
                 request.addOption("--no-playlist")
+                request.addOption("--retries", "5")
+                request.addOption("--fragment-retries", "5")
+                request.addOption("--socket-timeout", "30")
                 request.addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
                 request.addOption("--merge-output-format", "mp4")
                 request.setOutputTemplate(File(folder, "%(title)s.%(ext)s").absolutePath)
@@ -129,13 +132,13 @@ private fun DownloaderHome(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("All-in-One Downloader", style = MaterialTheme.typography.headlineSmall)
-        Text("yt-dlp • FFmpeg • Direct downloads", style = MaterialTheme.typography.bodyMedium)
+        Text("YouTube • Instagram • Direct downloads", style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = url,
             onValueChange = { url = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Video / audio URL") },
-            placeholder = { Text("Paste a supported webpage or direct file URL") },
+            label = { Text("YouTube / Instagram / video URL") },
+            placeholder = { Text("Paste a public YouTube or Instagram post/reel URL") },
             singleLine = true
         )
         Button(
@@ -169,7 +172,7 @@ private fun DownloaderHome(
             }
         }
         Text(
-            "Chrome: open a supported public video page → Share → All-in-One Downloader. Downloads are saved in your Downloads folder.",
+            "Chrome: open a public YouTube or Instagram video/reel → Share → All-in-One Downloader. Downloads are saved in your Downloads folder. Private or login-restricted posts may not work.",
             style = MaterialTheme.typography.bodySmall
         )
         Text(
