@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import com.yausername.youtubedl_android.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -38,8 +37,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sharedUrl = readSharedUrl(intent)
         try {
-            YoutubeDL.getInstance().init(applicationContext)
-            FFmpeg.getInstance().init(applicationContext)
+            YoutubeDL.init(applicationContext)
             engineReady = true
         } catch (e: YoutubeDLException) {
             engineError = e.localizedMessage ?: "yt-dlp engine initialization failed"
@@ -96,7 +94,7 @@ class MainActivity : ComponentActivity() {
                     }
                     kotlin.Unit
                 }
-                val response = YoutubeDL.getInstance().execute(request, processId, callback)
+                val response = YoutubeDL.execute(request, processId, callback)
                 mainHandler.post {
                     report("Download finished. Check Downloads/All-in-One Downloader.\n${response.out.takeLast(500)}")
                 }
