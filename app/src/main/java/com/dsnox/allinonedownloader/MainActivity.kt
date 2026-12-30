@@ -27,6 +27,7 @@ import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private var sharedUrl by mutableStateOf("")
@@ -88,12 +89,17 @@ class MainActivity : ComponentActivity() {
                 request.addOption("--merge-output-format", "mp4")
                 request.addOption("-o", File(folder, "%(title)s.%(ext)s").absolutePath)
                 val mainHandler = Handler(Looper.getMainLooper())
-                YoutubeDL.getInstance().execute(request) { progress, etaInSeconds ->
+                val processId = "download-" + UUID.randomUUID().toString()
+                val callback = { progress: Float, etaInSeconds: Long, line: String ->
                     mainHandler.post {
-                        report("Downloading… ${progress.toInt()}% • ETA ${etaInSeconds}s")
+                        report("Downloading… ${progress.toInt()}% • ETA ${etaInSeconds}s\n${line.take(180)}")
                     }
+                    kotlin.Unit
                 }
-                mainHandler.post { report("Download finished. Check Downloads/All-in-One Downloader.") }
+                val response = YoutubeDL.getInstance().execute(request, processId, callback)
+                mainHandler.post {
+                    report("Download finished. Check Downloads/All-in-One Downloader.\n${response.out.takeLast(500)}")
+                }
             } catch (e: Exception) {
                 Handler(Looper.getMainLooper()).post {
                     report("Download failed: ${e.localizedMessage ?: "unknown error"}")
