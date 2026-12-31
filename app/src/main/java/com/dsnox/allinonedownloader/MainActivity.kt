@@ -20,14 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import dev.ffmpegkit_maintained.ytdlp.DownloadProgressCallback
-import dev.ffmpegkit_maintained.ytdlp.YtDlp
-import dev.ffmpegkit_maintained.ytdlp.YtDlpException
-import dev.ffmpegkit_maintained.ytdlp.YtDlpRequest
+import com.dsnox.allinonedownloader.engine.DownloadEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private var sharedUrl by mutableStateOf("")
@@ -38,9 +34,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sharedUrl = readSharedUrl(intent)
         try {
-            YtDlp.init(applicationContext)
-            engineReady = true
-        } catch (e: YtDlpException) {
+            DownloadEngine.initialize(applicationContext)
+            engineReady = DownloadEngine.isReady()
+        } catch (e: Exception) {
             engineError = e.localizedMessage ?: "yt-dlp engine initialization failed"
         }
         setContent {
@@ -72,6 +68,7 @@ class MainActivity : ComponentActivity() {
             report("Enter a valid public HTTP or HTTPS page URL.")
             return
         }
+
         report("Starting yt-dlp…")
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -79,32 +76,11 @@ class MainActivity : ComponentActivity() {
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                     "All-in-One Downloader"
                 )
-                if (!folder.exists() && !folder.mkdirs()) {
-                    throw IllegalStateException("Could not create the Downloads folder.")
-                }
-                val request = YtDlpRequest(url.trim())
-                request.addOption("--no-playlist")
-                request.addOption("--retries", "5")
-                request.addOption("--fragment-retries", "5")
-                request.addOption("--socket-timeout", "30")
-                // Prefer a single-file format so downloads do not require an external FFmpeg binary.
-                // Separate video/audio streams need a bundled FFmpeg build and are intentionally avoided.
-                request.addOption("-f", "best[ext=mp4]/best")
-                request.setOutputTemplate(File(folder, "%(title)s.%(ext)s").absolutePath)
                 val mainHandler = Handler(Looper.getMainLooper())
-                val processId = "download-" + UUID.randomUUID().toString()
-                val callback = DownloadProgressCallback { progress, etaInSeconds, line ->
-                    mainHandler.post {
-                        report("Downloading… ${progress.toInt()}% • ETA ${etaInSeconds}s\n${line.take(180)}")
-                    }
+                val result = DownloadEngine.download(url.trim(), folder) { progress ->
+                    mainHandler.post { report(progress) }
                 }
-                val response = YtDlp.executeAsync(request, callback).get()
-                mainHandler.post {
-                    report(
-                        if (response.isSuccess) "Download finished. Check Downloads/All-in-One Downloader."
-                        else "Download failed. yt-dlp exit code: ${response.exitCode}"
-                    )
-                }
+                mainHandler.post { report(result) }
             } catch (e: Exception) {
                 Handler(Looper.getMainLooper()).post {
                     report("Download failed: ${e.localizedMessage ?: "unknown error"}")
@@ -173,7 +149,7 @@ private fun DownloaderHome(
             }
         }
         Text(
-            "Chrome: open a public YouTube or Instagram video/reel → Share → All-in-One Downloader. Downloads are saved in your Downloads folder. Private or login-restricted posts may not work.",
+            "Chrome: open a public video page → Share → All-in-One Downloader. Downloads are saved in your Downloads folder. Private or login-restricted posts may not work.",
             style = MaterialTheme.typography.bodySmall
         )
         Text(
